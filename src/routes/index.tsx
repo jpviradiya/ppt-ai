@@ -9,16 +9,21 @@ import {
 import { Slider } from '#/components/ui/slider'
 import { Textarea } from '#/components/ui/textarea'
 import {
+
   LAYOUT_OPTIONS,
   SLIDE_STYLES,
   TONE_OPTIONS,
 } from '#/features/presentation/constants/presentation-options'
 import { getSession } from '#/lib/auth.function'
 import { Button } from '#/components/ui/button'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { PRESENTATION_TEMPLATES } from '#/features/presentation/constants/presentation-template'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { createPresentation } from '#/features/presentation/actions/presentation-mutation'
+import { toast } from 'sonner'
+import { presentationQueryKeys } from '#/features/presentation/hooks/query-keys'
 
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {
@@ -31,7 +36,7 @@ export const Route = createFileRoute('/')({
     }
     return { user: session.user }
   },
-  component: Home,
+  component: App,
 })
 
 type HomeFormState = {
@@ -42,7 +47,7 @@ type HomeFormState = {
   layout: (typeof LAYOUT_OPTIONS)[number]['value']
 }
 
-function Home() {
+function App() {
   const [form, setForm] = useState<HomeFormState>({
     content: '',
     slideCount: 8,
@@ -50,6 +55,42 @@ function Home() {
     tone: 'formal',
     layout: 'balanced',
   })
+
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      createPresentation({
+        data: {
+          prompt: form.content.trim(),
+          slideCount: form.slideCount,
+          style: form.style,
+          tone: form.tone,
+          layout: form.layout,
+        },
+      }),
+    onSuccess: (presentation) => {
+      toast.success('Presentation created')
+      queryClient.invalidateQueries({ queryKey: presentationQueryKeys.list() })
+      navigate({
+        to: '/presentations/$presentationId',
+        params: { presentationId: presentation.id },
+      })
+    },
+    onError: () => {
+      toast.error('Could not create presentation.')
+    },
+  })
+
+  const handleCreate = () => {
+    if (!form.content.trim()) {
+      toast.error('Please enter your content first.')
+      return
+    } else {
+      createMutation.mutate()
+    }
+  }
 
   return (
     <main className="min-h-screen pt-24 pb-12 px-4">
@@ -189,9 +230,8 @@ function Home() {
           {/* Generate button */}
           <div className="flex justify-center pt-2">
             <Button
-              onClick={() => {
-                console.log('Clicked')
-              }}
+              onClick={handleCreate}
+              disabled={createMutation.isPending || !form.content.trim()}
               className="gap-2 px-8 font-semibold"
             >
               <Wand2 className="size-5" />
