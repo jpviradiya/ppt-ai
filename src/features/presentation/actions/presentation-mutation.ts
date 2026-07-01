@@ -8,6 +8,7 @@ import { authFnMiddleware } from '#/middleware/auth.middleware'
 import { prisma } from '#/lib/db'
 import { generateSlug } from 'random-word-slugs'
 import { PresentationStatus } from '#/generated/prisma/enums'
+import { inngest } from '#/integrations/inngest/client'
 
 // CRUD: Create Presentation
 export const createPresentation = createServerFn({ method: 'POST' })
@@ -29,7 +30,10 @@ export const createPresentation = createServerFn({ method: 'POST' })
       },
     })
 
-    // TODO: inngest background trigger job
+    await inngest.send({
+      name: 'presentation/generate',
+      data: { presentationId: presentation.id },
+    })
 
     return presentation
   })
@@ -98,14 +102,17 @@ export const regeneratePresentation = createServerFn({ method: 'POST' })
         'Presentation is not found while regenerating presentation',
       )
 
-    await prisma.presentation.update({
+    const regenPresentation = await prisma.presentation.update({
       where: { id },
       data: {
         status: PresentationStatus.GENERATING,
       },
     })
 
-    // TODO: inngest background trigger job
+    await inngest.send({
+      name: 'presentation/generate',
+      data: { presentationId: regenPresentation.id },
+    })
 
     return { ok: true as const }
   })

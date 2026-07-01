@@ -18,3 +18,16 @@ export const getPresentationWithSlides = createServerFn({
 
     return row
   })
+
+export const listPresentations = createServerFn({
+  method: 'GET',
+})
+  .middleware([authFnMiddleware])
+  .handler(async ({ context }) => {
+    const userId = context.session.user.id
+
+    return prisma.presentation.findMany({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+    })
+  })

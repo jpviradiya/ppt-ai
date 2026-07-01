@@ -41,6 +41,11 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { presentationThumbnailUrl } from '../features/presentation/utils/thumbnail-url'
+import { PresentationSkeleton } from '#/features/presentation/components/presentation-skeleton'
+import { SlideCard } from '#/features/presentation/components/slide-card'
+import { SlideshowModal } from '#/features/presentation/components/slideshow-model'
+import { SlidePreview } from '#/features/presentation/components/slide-preview'
+import { useFullscreen } from '#/features/presentation/hooks/use-fullscreen'
 
 export const Route = createFileRoute('/presentations/$presentationId')({
   component: RouteComponent,
@@ -53,6 +58,9 @@ function RouteComponent() {
   const [showSettings, setShowSettings] = useState(false)
   const [showSlideshow, setShowSlideshow] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const { isFullscreen, toggleFullscreen } = useFullscreen(
+    'slide-preview-container',
+  )
 
   const {
     query,
@@ -68,14 +76,7 @@ function RouteComponent() {
   })
 
   if (query.isPending) {
-    return (
-      // TODO: implement skeleton loading here
-      <main className="min-h-screen pt-24 pb-12 px-4">
-        <div className="max-w-6xl mx-auto text-muted-foreground">
-          Loading presentation…
-        </div>
-      </main>
-    )
+    return <PresentationSkeleton />
   }
 
   if (query.isError) {
@@ -94,13 +95,12 @@ function RouteComponent() {
     )
   }
 
-  const data = query.data
+  const data = query.data!
   const thumb = presentationThumbnailUrl(data.id)
   const activeSlide = slides.at(activeSlideIndex)
 
   return (
     <main className="min-h-screen pt-24 pb-12 px-4">
-      {/*  */}
       <div className="max-w-6xl mx-auto space-y-6">
         {/*  */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -375,11 +375,11 @@ function RouteComponent() {
             {activeSlide && (
               <div className="space-y-3">
                 <div id="slide-preview-container" className="relative group">
-                  {/* <SlidePreview
+                  <SlidePreview
                     slide={activeSlide}
                     isFullscreen={isFullscreen}
-                  /> */}
-                  {/* <Button
+                  />
+                  <Button
                     variant="secondary"
                     size="icon"
                     className={`absolute top-3 right-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity ${
@@ -388,7 +388,7 @@ function RouteComponent() {
                     onClick={toggleFullscreen}
                   >
                     <Maximize className="size-4" />
-                  </Button> */}
+                  </Button>
                 </div>
                 <div className="flex items-center justify-between">
                   <Button
@@ -455,6 +455,7 @@ function RouteComponent() {
               </div>
             )}
           </div>
+
           {/*  */}
           {slides.length > 0 && (
             <aside className="lg:w-80 xl:w-96 flex flex-col">
@@ -462,27 +463,28 @@ function RouteComponent() {
                 Slides
               </h2>
               <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent pr-2 -mr-2 space-y-4 max-h-[calc(100vh-14rem)]">
-                {/* {slides.map((slide, i) => (
+                {slides.map((slide, i) => (
                   <SlideCard
                     key={slide.id}
                     slide={slide}
                     isActive={i === activeSlideIndex}
                     onClick={() => setActiveSlideIndex(i)}
                   />
-                ))} */}
+                ))}
               </div>
             </aside>
           )}
         </div>
       </div>
+
       {/*  */}
-      {/* {showSlideshow && (
+      {showSlideshow && (
         <SlideshowModal
           slides={slides}
           initialIndex={activeSlideIndex}
           onClose={() => setShowSlideshow(false)}
         />
-      )} */}
+      )}
     </main>
   )
 }
