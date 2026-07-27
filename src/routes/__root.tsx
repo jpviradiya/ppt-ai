@@ -51,13 +51,13 @@ function RootLayout() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className='bg-background text-foreground selection:bg-primary/20'>
+      <body className='bg-background text-foreground selection:bg-primary/20' suppressHydrationWarning>
         {children}
-        <Toaster/>
+        <Toaster />
         <Scripts />
       </body>
     </html>
